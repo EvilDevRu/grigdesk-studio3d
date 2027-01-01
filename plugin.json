@@ -1,64 +1,381 @@
 {
   "id": "studio3d",
-  "api": 1,
+  "api": 2,
   "name": "3D",
-  "version": "0.1.0",
-  "description": "Создание, библиотека, задания и просмотр трёхмерных моделей.",
+  "version": "0.2.0",
+  "description": "Библиотека GLB, генерация через Tripo или текстового исполнителя, правки отдельными версиями и задания в Qt.",
   "category": "dev",
   "icon": "assets/icon.png",
-  "defaultEnabled": false,
   "engines": {
-    "grigdesk": ">=0.1.0"
+    "grigdesk": ">=0.2.0"
   },
   "entrypoints": {
-    "server": "server.mjs",
-    "web": {
-      "dir": "ui",
-      "entry": "panel.js",
-      "background": "background.js",
-      "css": [
-        "panel.css"
-      ],
-      "locales": {
-        "ru": "locales/ru.json",
-        "en": "locales/en.json"
-      }
-    }
+    "worker": "worker.mjs"
   },
+  "permissions": [
+    "service.read",
+    "service.run",
+    "service.paid"
+  ],
   "contributes": {
-    "panels": [
+    "views": [
       {
-        "title": "3D",
-        "group": "dock",
-        "order": 30,
-        "hotkey": "Ctrl+Shift+Digit7"
+        "id": "library",
+        "title": "Библиотека",
+        "type": "tree"
+      },
+      {
+        "id": "create",
+        "title": "Создать",
+        "type": "tree"
+      },
+      {
+        "id": "jobs",
+        "title": "Задания",
+        "type": "tree"
+      }
+    ],
+    "commands": [
+      {
+        "id": "detail",
+        "view": "library",
+        "title": "Модель и версия",
+        "kind": "query",
+        "fields": [
+          {
+            "key": "model",
+            "label": "Модель",
+            "required": true,
+            "list": "models"
+          },
+          {
+            "key": "version",
+            "label": "ID версии",
+            "hint": "Оставьте пустым для основной версии"
+          }
+        ]
+      },
+      {
+        "id": "search",
+        "view": "library",
+        "title": "Поиск",
+        "kind": "query",
+        "fields": [
+          {
+            "key": "query",
+            "label": "Название или метка"
+          },
+          {
+            "key": "project",
+            "label": "ID проекта"
+          },
+          {
+            "key": "page",
+            "label": "Страница",
+            "required": true,
+            "initial": "1"
+          },
+          {
+            "key": "sort",
+            "label": "Сортировка",
+            "required": true,
+            "list": "sorts"
+          }
+        ]
+      },
+      {
+        "id": "import",
+        "view": "library",
+        "title": "Импорт файла",
+        "kind": "review",
+        "fields": [
+          {
+            "key": "path",
+            "label": "Полный путь к файлу на сервере",
+            "required": true,
+            "hint": "Только доступные корни документов"
+          },
+          {
+            "key": "scope",
+            "label": "Область документов"
+          },
+          {
+            "key": "name",
+            "label": "Название модели"
+          },
+          {
+            "key": "project",
+            "label": "ID проекта"
+          }
+        ]
+      },
+      {
+        "id": "edit",
+        "view": "library",
+        "title": "Правка · Codex и другие",
+        "kind": "review",
+        "fields": [
+          {
+            "key": "model",
+            "label": "Модель",
+            "required": true,
+            "list": "selected",
+            "hint": "Сначала откройте модель в библиотеке."
+          },
+          {
+            "key": "version",
+            "label": "Версия",
+            "required": true,
+            "list": "versions"
+          },
+          {
+            "key": "prompt",
+            "label": "Что изменить в новой версии",
+            "required": true
+          },
+          {
+            "key": "target",
+            "label": "Исполнитель и модель",
+            "hint": "Например, codex/ID-модели. Пустое поле берёт значение из настроек плагина."
+          }
+        ]
+      },
+      {
+        "id": "operation",
+        "view": "library",
+        "title": "Обработка 3D",
+        "kind": "review",
+        "fields": [
+          {
+            "key": "model",
+            "label": "Модель",
+            "required": true,
+            "list": "selected",
+            "hint": "Сначала откройте модель в библиотеке."
+          },
+          {
+            "key": "version",
+            "label": "Версия",
+            "required": true,
+            "list": "versions"
+          },
+          {
+            "key": "action",
+            "label": "Исполнитель и действие",
+            "required": true,
+            "list": "actions"
+          },
+          {
+            "key": "prompt",
+            "label": "Описание для текстуры"
+          }
+        ]
+      },
+      {
+        "id": "transform",
+        "view": "library",
+        "title": "Поворот и рост · локально",
+        "kind": "review",
+        "fields": [
+          {
+            "key": "model",
+            "label": "Модель",
+            "required": true,
+            "list": "selected",
+            "hint": "Сначала откройте модель в библиотеке."
+          },
+          {
+            "key": "version",
+            "label": "Версия",
+            "required": true,
+            "list": "versions"
+          },
+          {
+            "key": "turn",
+            "label": "Операция",
+            "required": true,
+            "list": "turns"
+          },
+          {
+            "key": "height",
+            "label": "Новый рост, м",
+            "hint": "Только для изменения роста"
+          }
+        ]
+      },
+      {
+        "id": "export",
+        "view": "library",
+        "title": "Сохранить в проект",
+        "kind": "review",
+        "fields": [
+          {
+            "key": "model",
+            "label": "Модель",
+            "required": true,
+            "list": "selected",
+            "hint": "Для смены модели выберите «Открыть модель» в библиотеке."
+          },
+          {
+            "key": "version",
+            "label": "Версия",
+            "required": true,
+            "list": "versions"
+          },
+          {
+            "key": "project",
+            "label": "ID проекта",
+            "required": true
+          },
+          {
+            "key": "repo",
+            "label": "Ключ репозитория",
+            "required": true
+          },
+          {
+            "key": "folder",
+            "label": "Папка в репозитории"
+          },
+          {
+            "key": "file",
+            "label": "Имя файла с расширением",
+            "required": true,
+            "hint": "Новый файл без перезаписи"
+          }
+        ]
+      },
+      {
+        "id": "manage",
+        "view": "library",
+        "title": "Управление моделью",
+        "kind": "review",
+        "fields": [
+          {
+            "key": "model",
+            "label": "Модель",
+            "required": true,
+            "list": "selected",
+            "hint": "Сначала откройте модель в библиотеке."
+          },
+          {
+            "key": "version",
+            "label": "Версия",
+            "required": true,
+            "list": "versions"
+          },
+          {
+            "key": "change",
+            "label": "Действие",
+            "required": true,
+            "list": "changes"
+          },
+          {
+            "key": "name",
+            "label": "Новое название для переименования"
+          }
+        ]
+      },
+      {
+        "id": "generate",
+        "view": "create",
+        "title": "Профили 3D · Tripo",
+        "kind": "review",
+        "fields": [
+          {
+            "key": "name",
+            "label": "Название модели",
+            "required": true
+          },
+          {
+            "key": "prompt",
+            "label": "Описание",
+            "required": true
+          },
+          {
+            "key": "preset",
+            "label": "Исполнитель и профиль",
+            "required": true,
+            "list": "presets"
+          },
+          {
+            "key": "project",
+            "label": "ID проекта"
+          }
+        ]
+      },
+      {
+        "id": "compose",
+        "view": "create",
+        "title": "По тексту · Codex и другие",
+        "kind": "review",
+        "fields": [
+          {
+            "key": "name",
+            "label": "Название модели",
+            "required": true
+          },
+          {
+            "key": "prompt",
+            "label": "Что смоделировать",
+            "required": true
+          },
+          {
+            "key": "target",
+            "label": "Исполнитель и модель",
+            "hint": "Например, codex/ID-модели. Пустое поле берёт значение из настроек плагина."
+          },
+          {
+            "key": "project",
+            "label": "ID проекта"
+          }
+        ]
+      },
+      {
+        "id": "job",
+        "view": "jobs",
+        "title": "Детали заказа",
+        "kind": "query",
+        "fields": [
+          {
+            "key": "intent",
+            "label": "ID заказа",
+            "required": true
+          }
+        ]
+      },
+      {
+        "id": "history",
+        "view": "jobs",
+        "title": "История и импорт заказа",
+        "kind": "review",
+        "fields": [
+          {
+            "key": "provider",
+            "label": "ID исполнителя для импорта"
+          },
+          {
+            "key": "task",
+            "label": "ID заказа у исполнителя",
+            "hint": "Оба поля пусты — синхронизировать историю."
+          }
+        ]
       }
     ],
     "settings": [
       {
-        "key": "autoImport",
-        "label": "Подтягивать прошлые заказы",
-        "type": "checkbox",
-        "default": true
-      },
-      {
-        "key": "lowDiskGb",
-        "label": "Свободное место, ГБ",
+        "key": "page-size",
+        "label": "Моделей на странице",
         "type": "number",
-        "default": 10,
-        "min": 1,
-        "max": 1000,
-        "step": 1
+        "default": 30,
+        "hint": "От 1 до 60"
       },
       {
-        "key": "libraryDir",
-        "label": "Папка библиотеки",
+        "key": "executor",
         "type": "text",
+        "label": "Текстовый исполнитель по умолчанию",
+        "hint": "Укажите codex/ID-модели или другой доступный в GrigDesk исполнитель и модель через /.",
         "default": ""
       }
     ]
-  },
-  "install": {
-    "npm": []
   }
 }
